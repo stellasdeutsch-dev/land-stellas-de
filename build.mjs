@@ -44,11 +44,23 @@ const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hid
 // ---------- картинки ----------
 const sizes = {};
 for (const line of readFileSync(fileURLToPath(new URL('./qa/img-sizes.txt', import.meta.url)), 'utf8').trim().split('\n')) { const [n, w, h] = line.split(' '); sizes[n] = [w, h]; }
-const img = (name, alt = '', cls = '', lazy = true, extra = '') => { const [w, h] = sizes[name] || [1, 1]; return `<img class="${cls}" src="${IMG}${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}${extra}>`; };
+// размер webp, которого нет в qa/img-sizes.txt (отзывы, мокапы): читаем заголовок файла
+const webpSize = name => {
+  try {
+    const b = readFileSync(root + IMG + name + '.webp'), k = b.toString('ascii', 12, 16);
+    if (k === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (k === 'VP8L') { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+    if (k === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  } catch {}
+  return [1, 1];
+};
+const img = (name, alt = '', cls = '', lazy = true, extra = '') => { const [w, h] = sizes[name] || (sizes[name] = webpSize(name)); return `<img class="${cls}" src="${IMG}${name}.webp" width="${w}" height="${h}" alt="${esc(alt)}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}${extra}>`; };
 const deco = (name, cls) => img(name, '', 'deco ' + cls, true, ' aria-hidden="true"');
 
 const btn = (text, place, cls = '') => `<a class="btn ${cls}" href="${esc(C.links.buy)}" data-buy="${place}" target="_blank" rel="noopener">${t(text)}</a>`;
 const title = (s, cls = '') => `<h2 class="stitle ${cls}"><span>${t(s)}</span></h2>`;
+// мокапы платформы: целиком, по клику крупно
+const mshots = (list, cls = '') => list && list.length ? `<div class="wrap mshots ${cls}">${list.map(s => `<figure class="mshot"><button class="mshot__img" type="button" data-lb="${s.src}" data-cap="${esc(s.cap)}" aria-label="Открыть крупно: ${esc(s.cap)}">${img(s.src, s.cap)}</button><figcaption>${t(s.cap)}</figcaption></figure>`).join('')}</div>` : '';
 
 // ---------- блоки ----------
 const H = C.header, HE = C.hero;
@@ -83,7 +95,7 @@ const hero = `
     </div>
     <div class="hero__media">
       <p class="script hero__script" lang="de">${esc(HE.script)}<small lang="ru">${esc(HE.scriptTr)}</small><svg class="swoosh" viewBox="0 0 60 50" aria-hidden="true"><path d="M58 4C40 2 18 10 8 40M8 40l-2-10M8 40l9-6"/></svg></p>
-      <div class="stack">${HE.shots.map((s, i) => `<button class="stack__item stack__item--${i}" type="button" data-lb="${s.src}" data-cap="${esc(s.alt)}" aria-label="Открыть снимок: ${esc(s.alt)}">${img(s.src, s.alt, '', i !== 0)}</button>`).join('')}</div>
+      <button class="hmock" type="button" data-lb="${HE.mockup.src}" data-cap="${esc(HE.mockup.alt)}" aria-label="Открыть крупно: ${esc(HE.mockup.alt)}">${img(HE.mockup.src, HE.mockup.alt, '', false)}</button>
     </div>
   </div>
   <div class="hero__curve" aria-hidden="true"></div>
@@ -138,6 +150,7 @@ const inside = `
       <button class="btn btn--sm" type="button" data-lb="${c.src}" data-cap="${esc(c.caption)}">${ic('eye')}${esc(I.button)}</button>
     </article>`).join('')}
   </div>
+  ${I.shots ? `<h3 class="mshots__title">${t(I.shotsTitle)}</h3>${mshots(I.shots, 'mshots--4')}` : ''}
 </section>`;
 
 const R = C.route;
@@ -157,6 +170,7 @@ const route = `
     </div>`).join('')}
   </div>
   <p class="wrap route__note">${t(R.note)}</p>
+  ${mshots(R.shots, 'mshots--2')}
   <div class="route__cta">${btn(R.button, 'route')}<a class="bubble" href="${esc(C.links.buy)}" data-buy="route-bubble" target="_blank" rel="noopener"><b>${esc(R.bubble[0])}</b><span>${t(R.bubble[1])}</span></a><svg class="route__arrow" viewBox="0 0 90 40" aria-hidden="true"><path d="M2 8c30-10 62-6 84 22M86 30l-2-11M86 30l-11-1"/></svg></div>
 </section>`;
 
@@ -181,25 +195,18 @@ const who = `
       <p class="exams__cap">${t(EX.caption)}<svg class="exams__arrow" viewBox="0 0 150 50" aria-hidden="true"><path d="M148 8C120 44 60 52 4 40M4 40l10-8M4 40l11 6"/></svg></p>
     </div>
   </div>
+  ${EX.shot ? mshots([EX.shot], 'mshots--1') : ''}
 </section>`;
 
-const Q = C.quotes;
-const quotes = `
-<section class="quotes" aria-labelledby="q-title">
-  ${deco('deco-rose', 'quotes__rose quotes__rose--l')}${deco('deco-rose', 'quotes__rose quotes__rose--r')}${deco('deco-palm', 'quotes__palm')}${deco('deco-petals', 'quotes__petals')}
-  <h2 class="stitle stitle--plain" id="q-title"><span>${t(Q.title)}</span></h2>
-  <div class="qbox">
-    <div class="qcard" aria-live="polite">
-      <span class="qcard__count"><span data-q-i>1</span>/${Q.items.length}</span>
-      ${Q.items.map((q, i) => `<figure class="qslide${i ? '' : ' is-on'}" data-q="${i}"${i ? ' hidden' : ''}>
-        <figcaption class="qslide__head"><span class="qslide__ava" aria-hidden="true">S</span><span><b>${t(q.src)}</b><small>${esc(Q.note)}</small></span></figcaption>
-        <blockquote>“${t(q.text)}”</blockquote>
-        <p class="qslide__de"><span lang="de">${esc(q.de.split(' - ')[0])}</span> - ${esc(q.de.split(' - ').slice(1).join(' - '))}</p>
-      </figure>`).join('')}
-    </div>
-    <button class="qnav qnav--prev" type="button" aria-label="Предыдущая цитата">${ic('left')}</button>
-    <button class="qnav qnav--next" type="button" aria-label="Следующая цитата">${ic('right')}</button>
-  </div>
+const RV = C.reviews;
+const bubbles = list => `<div class="rchat">${list.map(x => `<p class="rchat__b">${esc(x)}</p>`).join('')}</div>`;
+const reviews = `
+<section class="reviews" id="${RV.id}" aria-labelledby="rv-title">
+  ${deco('deco-rose', 'quotes__rose quotes__rose--l')}${deco('deco-rose', 'quotes__rose quotes__rose--r')}
+  <h2 class="stitle stitle--plain" id="rv-title"><span>${t(RV.title)}</span></h2>
+  <p class="wrap rvw__sub">${t(RV.subtitle)}</p>
+  <ul class="wrap rvws">${RV.items.map((r, i) => `<li class="rvw${r.chat ? ' rvw--chat' : ''}"${i >= RV.visible ? ' hidden' : ''}>${r.img ? `<button class="rvw__img" type="button" data-lb="${r.img}" data-cap="${esc(r.alt)}" aria-label="Открыть крупно: ${esc(r.alt)}">${img(r.img, r.alt)}</button>` : bubbles(r.chat)}</li>`).join('')}</ul>
+  ${RV.items.length > RV.visible ? `<div class="rvw__more"><button class="btn btn--sm rvw__btn" type="button" data-rv-more>${esc(RV.more)}</button></div>` : ''}
 </section>`;
 
 const PR = C.price, PC = PR.card, L = C.levers;
@@ -298,7 +305,7 @@ ${inside}
 ${route}
 ${numbers}
 ${who}
-${quotes}
+${reviews}
 ${price}
 ${faq}
 ${final}
