@@ -1,0 +1,6 @@
+design/
+qa/shots/
+qa/compare/
+*.png
+node_modules/
+.DS_Store
