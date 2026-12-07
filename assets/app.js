@@ -88,15 +88,12 @@
   });
   lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('.lb__close')) lb.close(); });
 
-  // ---------- цитаты ----------
-  const slides = [...document.querySelectorAll('.qslide')], cnt = document.querySelector('[data-q-i]');
-  let qi = 0;
-  const show = n => { slides[qi].hidden = true; slides[qi].classList.remove('is-on'); qi = (n + slides.length) % slides.length; slides[qi].hidden = false; slides[qi].classList.add('is-on'); cnt.textContent = qi + 1; };
-  document.querySelector('.qnav--prev').addEventListener('click', () => show(qi - 1));
-  document.querySelector('.qnav--next').addEventListener('click', () => show(qi + 1));
-  let sx = null; const qc = document.querySelector('.qcard');
-  qc.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
-  qc.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) show(qi + (dx < 0 ? 1 : -1)); sx = null; });
+  // ---------- отзывы: остальные по кнопке ----------
+  const rvMore = document.querySelector('[data-rv-more]');
+  if (rvMore) rvMore.addEventListener('click', () => {
+    document.querySelectorAll('.rvw[hidden]').forEach(li => { li.hidden = false; li.classList.add('is-in'); });
+    rvMore.parentNode.remove(); track('reviews_more');
+  });
 
   // ---------- просмотр блоков и появление ----------
   const seen = new Set();
@@ -109,6 +106,6 @@
   }), { rootMargin: '0px 0px -10% 0px', threshold: .12 });
   document.querySelectorAll('main > section').forEach(s => io.observe(s));
   if (!reduce) {
-    document.querySelectorAll('.fcard, .pcard, .num, .gcard, .ritem, .word, .incl, .acc--faq, .ask, .qbox, .exams__fan').forEach(el => { el.classList.add('rv'); io.observe(el); });
+    document.querySelectorAll('.fcard, .pcard, .num, .gcard, .ritem, .word, .incl, .acc--faq, .ask, .exams__fan, .mshot, .rvw:not([hidden])').forEach(el => { el.classList.add('rv'); io.observe(el); });
   }
 })();
